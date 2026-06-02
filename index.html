@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xchange — Currency Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --border-bright: rgba(255,255,255,0.15);
+      --accent: #7c6af7;
+      --accent2: #4fd8c4;
+      --text: #f0eff8;
+      --muted: #8b8aa0;
+      --dim: #3d3c52;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glow blobs */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 {
+      width: 500px; height: 500px;
+      background: rgba(124, 106, 247, 0.12);
+      top: -150px; left: -100px;
+    }
+    .blob-2 {
+      width: 400px; height: 400px;
+      background: rgba(79, 216, 196, 0.08);
+      bottom: -100px; right: -80px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 0.75rem;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(90deg, #fff 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      font-size: 0.82rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124,106,247,0.5), rgba(79,216,196,0.5), transparent);
+    }
+
+    /* Amount section */
+    .section-label {
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .amount-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .amount-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1.1rem;
+      font-size: 1.6rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 400;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+      appearance: none;
+      -moz-appearance: textfield;
+    }
+    .amount-input::-webkit-inner-spin-button,
+    .amount-input::-webkit-outer-spin-button { appearance: none; }
+    .amount-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,106,247,0.15);
+    }
+    .amount-input::placeholder { color: var(--dim); }
+
+    /* Currency pair */
+    .pair-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 10px;
+      margin-bottom: 1.75rem;
+    }
+
+    .currency-select-wrap { position: relative; }
+
+    .currency-select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 2.4rem 0.85rem 1rem;
+      font-size: 1rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .currency-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,106,247,0.15);
+    }
+    .select-arrow {
+      position: absolute;
+      right: 12px; top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    /* Flag badge above select */
+    .currency-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 0.5rem;
+    }
+    .currency-flag {
+      font-size: 1.3rem;
+      line-height: 1;
+    }
+    .currency-name {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Swap button */
+    .swap-btn {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      align-self: end;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .swap-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(124,106,247,0.08);
+    }
+    .swap-btn.spinning svg { animation: spin 0.4s ease; }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(180deg); }
+    }
+
+    /* Convert button */
+    .convert-btn {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #9b8bf8);
+      color: #fff;
+      font-size: 1rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .convert-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(124,106,247,0.35); }
+    .convert-btn:active { transform: translateY(0); }
+    .convert-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* Spinner */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin-loop 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin-loop { to { transform: rotate(360deg); } }
+    .loading .spinner { display: block; }
+    .loading .btn-label { display: none; }
+
+    /* Result card */
+    .result-wrap {
+      margin-top: 1.5rem;
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.4s ease, opacity 0.3s;
+      opacity: 0;
+    }
+    .result-wrap.visible {
+      max-height: 240px;
+      opacity: 1;
+    }
+
+    .result-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .result-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124,106,247,0.06), rgba(79,216,196,0.04));
+      pointer-events: none;
+    }
+
+    .result-from {
+      font-size: 0.78rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .result-to {
+      font-size: 2.2rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fff 50%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.75rem;
+      line-height: 1.1;
+    }
+    .rate-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+      font-size: 0.72rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+    }
+    .rate-badge {
+      background: rgba(79,216,196,0.1);
+      color: var(--accent2);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    /* Error */
+    .error-msg {
+      margin-top: 1rem;
+      padding: 0.7rem 1rem;
+      background: rgba(220,60,60,0.08);
+      border: 1px solid rgba(220,60,60,0.2);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: #f47070;
+      font-family: 'DM Mono', monospace;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 1.75rem;
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--dim);
+      letter-spacing: 0.05em;
+    }
+    .footer a { color: var(--muted); text-decoration: none; }
+    .footer a:hover { color: var(--accent); }
+
+    /* Popular currencies quick-pick */
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 1.4rem;
+    }
+    .quick-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .quick-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(124,106,247,0.06);
+    }
+
+    /* Rate ticker */
+    .ticker {
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--dim);
+      margin-top: 1rem;
+      text-align: right;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 1.4rem; }
+      .result-to { font-size: 1.7rem; }
+      .amount-input { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">↔</div>
+        <span class="logo-text">Xchange</span>
+      </div>
+      <div class="tagline">Real-time currency converter</div>
+    </div>
+
+    <div class="card">
+      <!-- Amount -->
+      <div class="section-label">Amount</div>
+      <div class="amount-row">
+        <input class="amount-input" id="amount" type="number" placeholder="1.00" value="1" min="0" step="any" />
+      </div>
+
+      <!-- Quick picks -->
+      <div class="section-label">Quick pairs</div>
+      <div class="quick-row" id="quickRow"></div>
+
+      <!-- Currency selects -->
+      <div class="pair-row">
+        <div>
+          <div class="section-label">From</div>
+          <div class="currency-meta">
+            <span class="currency-flag" id="flagFrom">🌐</span>
+            <span class="currency-name" id="nameFrom">Loading…</span>
+          </div>
+          <div class="currency-select-wrap">
+            <select class="currency-select" id="fromCurrency"></select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <div style="padding-bottom: 2px;">
+          <button class="swap-btn" id="swapBtn" title="Swap currencies" aria-label="Swap currencies">
+            <svg id="swapIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
+            </svg>
+          </button>
+        </div>
+
+        <div>
+          <div class="section-label">To</div>
+          <div class="currency-meta">
+            <span class="currency-flag" id="flagTo">🌐</span>
+            <span class="currency-name" id="nameTo">Loading…</span>
+          </div>
+          <div class="currency-select-wrap">
+            <select class="currency-select" id="toCurrency"></select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Convert button -->
+      <button class="convert-btn" id="convertBtn">
+        <span class="btn-label">Convert</span>
+        <div class="spinner"></div>
+      </button>
+
+      <!-- Error -->
+      <div class="error-msg" id="errorMsg"></div>
+
+      <!-- Result -->
+      <div class="result-wrap" id="resultWrap">
+        <div class="result-card">
+          <div class="result-from" id="resultFrom"></div>
+          <div class="result-to" id="resultTo"></div>
+          <div class="rate-info">
+            <span class="rate-badge" id="rateBadge">LIVE</span>
+            <span id="rateDetail"></span>
+            <span id="rateDate" style="margin-left:auto;"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticker" id="ticker">Rates powered by exchange-api</div>
+    </div>
+
+    <div class="footer">
+      Data from <a href="https://github.com/fawazahmed0/exchange-api" target="_blank">fawazahmed0/exchange-api</a> &nbsp;·&nbsp; Free &amp; open source
+    </div>
+  </div>
+
+  <script>
+    /*
+     * API: https://github.com/fawazahmed0/exchange-api
+     *
+     * Primary (jsDelivr CDN):
+     *   https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{date}/v1/{endpoint}
+     *
+     * Fallback (Cloudflare Pages):
+     *   https://{date}.currency-api.pages.dev/v1/{endpoint}
+     *
+     * date  → "latest"  OR  "YYYY-MM-DD"
+     * Endpoints used:
+     *   /currencies.json                  → list all currencies  {code: name, ...}
+     *   /currencies/{fromCode}.json       → all rates from base  {date, {fromCode: {toCode: rate}}}
+     */
+
+    // ── API helpers ────────────────────────────────────────────────────────────
+    function primaryUrl(date, endpoint) {
+      return `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/${endpoint}`;
+    }
+    function fallbackUrl(date, endpoint) {
+      return `https://${date}.currency-api.pages.dev/v1/${endpoint}`;
+    }
+
+    async function apiFetch(endpoint, date = 'latest') {
+      const urls = [primaryUrl(date, endpoint), fallbackUrl(date, endpoint)];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) return await res.json();
+        } catch (_) {}
+      }
+      throw new Error('Both API endpoints failed. Check your connection.');
+    }
+
+    // Fetch the full currency list: GET /currencies.json
+    async function fetchCurrencyList() {
+      return apiFetch('currencies.json');
+    }
+
+    // Fetch all rates for a base currency: GET /currencies/{from}.json
+    // Returns { date, [from]: { [to]: rate } }
+    async function fetchRates(from, date = 'latest') {
+      return apiFetch(`currencies/${from}.min.json`, date);
+    }
+
+    // ── Flag map (visual polish) ────────────────────────────────────────────────
+    const FLAGS = {
+      usd:'🇺🇸', eur:'🇪🇺', gbp:'🇬🇧', jpy:'🇯🇵', inr:'🇮🇳',
+      cad:'🇨🇦', aud:'🇦🇺', chf:'🇨🇭', cny:'🇨🇳', hkd:'🇭🇰',
+      sgd:'🇸🇬', mxn:'🇲🇽', brl:'🇧🇷', krw:'🇰🇷', try:'🇹🇷',
+      rub:'🇷🇺', zar:'🇿🇦', nzd:'🇳🇿', sek:'🇸🇪', nok:'🇳🇴',
+      dkk:'🇩🇰', aed:'🇦🇪', sar:'🇸🇦', thb:'🇹🇭', idr:'🇮🇩',
+      myr:'🇲🇾', php:'🇵🇭', pln:'🇵🇱', czk:'🇨🇿', huf:'🇭🇺',
+      ils:'🇮🇱', pkr:'🇵🇰', bdt:'🇧🇩', egp:'🇪🇬', vnd:'🇻🇳',
+      cop:'🇨🇴', clp:'🇨🇱', ars:'🇦🇷', pen:'🇵🇪', qar:'🇶🇦',
+      kwd:'🇰🇼', bhd:'🇧🇭', omr:'🇴🇲', jod:'🇯🇴', lkr:'🇱🇰',
+      ngn:'🇳🇬', kes:'🇰🇪', ghs:'🇬🇭', btc:'₿',  eth:'Ξ',
+      bnb:'🟡', xrp:'🔵', ltc:'⚡', doge:'🐶',
+    };
+
+    const QUICK_PAIRS = [
+      ['usd','eur'], ['usd','gbp'], ['usd','inr'],
+      ['eur','gbp'], ['usd','jpy'], ['gbp','inr'],
+    ];
+
+    // ── DOM refs ───────────────────────────────────────────────────────────────
+    const fromSel     = document.getElementById('fromCurrency');
+    const toSel       = document.getElementById('toCurrency');
+    const amountInput = document.getElementById('amount');
+    const convertBtn  = document.getElementById('convertBtn');
+    const resultWrap  = document.getElementById('resultWrap');
+    const resultFrom  = document.getElementById('resultFrom');
+    const resultTo    = document.getElementById('resultTo');
+    const rateDetail  = document.getElementById('rateDetail');
+    const rateDate    = document.getElementById('rateDate');
+    const errorMsg    = document.getElementById('errorMsg');
+    const flagFrom    = document.getElementById('flagFrom');
+    const flagTo      = document.getElementById('flagTo');
+    const nameFrom    = document.getElementById('nameFrom');
+    const nameTo      = document.getElementById('nameTo');
+    const swapBtn     = document.getElementById('swapBtn');
+    const tickerEl    = document.getElementById('ticker');
+
+    // currency list loaded from API: { code: name }
+    let currencyList = {};
+
+    // ── Populate selects ───────────────────────────────────────────────────────
+    function populateSelects(list) {
+      fromSel.innerHTML = '';
+      toSel.innerHTML = '';
+      Object.entries(list)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .forEach(([code, name]) => {
+          const label = `${code.toUpperCase()} — ${name}`;
+          fromSel.add(new Option(label, code));
+          toSel.add(new Option(label, code));
+        });
+      fromSel.value = 'usd';
+      toSel.value   = 'inr';
+      updateMeta();
+    }
+
+    function updateMeta() {
+      const fc = fromSel.value, tc = toSel.value;
+      flagFrom.textContent = FLAGS[fc] || '🌐';
+      nameFrom.textContent = currencyList[fc] || fc.toUpperCase();
+      flagTo.textContent   = FLAGS[tc] || '🌐';
+      nameTo.textContent   = currencyList[tc] || tc.toUpperCase();
+    }
+
+    function buildQuickPairs() {
+      const qr = document.getElementById('quickRow');
+      QUICK_PAIRS.forEach(([a, b]) => {
+        const chip = document.createElement('div');
+        chip.className = 'quick-chip';
+        chip.textContent = `${a.toUpperCase()} → ${b.toUpperCase()}`;
+        chip.addEventListener('click', () => {
+          fromSel.value = a; toSel.value = b;
+          updateMeta(); doConvert();
+        });
+        qr.appendChild(chip);
+      });
+    }
+
+    // ── Error / result helpers ─────────────────────────────────────────────────
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.classList.add('show');
+      resultWrap.classList.remove('visible');
+    }
+    function hideError() { errorMsg.classList.remove('show'); }
+
+    // ── Convert ────────────────────────────────────────────────────────────────
+    async function doConvert() {
+      const amount = parseFloat(amountInput.value);
+      if (isNaN(amount) || amount < 0) {
+        showError('Please enter a valid positive amount.');
+        return;
+      }
+      const from = fromSel.value;
+      const to   = toSel.value;
+
+      hideError();
+      convertBtn.classList.add('loading');
+      convertBtn.disabled = true;
+      resultWrap.classList.remove('visible');
+
+      try {
+        // Fetch all rates for the "from" currency in one request
+        // Response shape: { "date": "YYYY-MM-DD", "[from]": { "[to]": rate, ... } }
+        const data = await fetchRates(from);
+        const rate = data[from]?.[to];
+        const date = data.date;
+
+        if (rate === undefined) {
+          throw new Error(`No rate found for ${from.toUpperCase()} → ${to.toUpperCase()}.`);
+        }
+
+        const converted = amount * rate;
+        const fFlag = FLAGS[from] || '';
+        const tFlag = FLAGS[to]   || '';
+
+        resultFrom.textContent = `${fFlag} ${amount.toLocaleString()} ${from.toUpperCase()} =`;
+        resultTo.textContent   =
+          `${tFlag} ${converted.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${to.toUpperCase()}`;
+        rateDetail.textContent =
+          `1 ${from.toUpperCase()} = ${rate.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${to.toUpperCase()}`;
+        rateDate.textContent = date || '';
+
+        resultWrap.classList.add('visible');
+        tickerEl.textContent = `Last updated: ${date || 'today'} · cdn.jsdelivr.net / currency-api.pages.dev`;
+      } catch (err) {
+        showError(err.message || 'Conversion failed. Please try again.');
+      } finally {
+        convertBtn.classList.remove('loading');
+        convertBtn.disabled = false;
+      }
+    }
+
+    // ── Events ─────────────────────────────────────────────────────────────────
+    swapBtn.addEventListener('click', () => {
+      swapBtn.classList.add('spinning');
+      const tmp = fromSel.value;
+      fromSel.value = toSel.value;
+      toSel.value = tmp;
+      updateMeta();
+      setTimeout(() => swapBtn.classList.remove('spinning'), 400);
+      if (resultWrap.classList.contains('visible')) doConvert();
+    });
+
+    fromSel.addEventListener('change', updateMeta);
+    toSel.addEventListener('change', updateMeta);
+    convertBtn.addEventListener('click', doConvert);
+    amountInput.addEventListener('keydown', e => { if (e.key === 'Enter') doConvert(); });
+
+    // ── Init: load currency list from API, then wire up ────────────────────────
+    (async () => {
+      tickerEl.textContent = 'Loading currency list…';
+      convertBtn.disabled = true;
+
+      try {
+        // GET /currencies.json  → { code: "Currency Name", ... }
+        currencyList = await fetchCurrencyList();
+        populateSelects(currencyList);
+        buildQuickPairs();
+        await doConvert();
+      } catch (err) {
+        tickerEl.textContent = 'Failed to load currencies. Refresh to retry.';
+        showError('Could not load currency list from the API. Please refresh.');
+        convertBtn.disabled = false;
+      }
+    })();
+  </script>
+</body>
+</html>
